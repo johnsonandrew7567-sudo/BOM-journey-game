@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Journey Through the Book of Mormon - Scenic Trail Board Game</title>
+    <!-- Google Fonts for Ancient/Storybook Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Ancient Parchment & Map Styling */
+        :root {
+            --parchment-light: #f6eedc;
+            --parchment-base: #eadbc0;
+            --parchment-dark: #d5be96;
+            --ink-brown: #3b2818;
+            --ink-muted: #664a32;
+            --gold-accent: #c59b27;
+            --gold-bright: #e6b83a;
+            --crimson-seal: #8c261c;
+        }
+
+        body {
+            font-family: 'Lora', serif;
+            background-color: #261b12;
+            color: var(--ink-brown);
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(59, 40, 24, 0.2), rgba(20, 12, 6, 0.85)),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 2px, transparent 2px, transparent 8px);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-cinzel {
+            font-family: 'Cinzel', serif;
+        }
+
+        .font-sans-ui {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Parchment Panel Texture */
+        .parchment-card {
+            background: linear-gradient(145deg, var(--parchment-light) 0%, var(--parchment-base) 60%, var(--parchment-dark) 100%);
+            border: 3px solid #8a663e;
+            box-shadow: 
+                inset 0 0 30px rgba(138, 102, 62, 0.35),
+                0 10px 25px rgba(0, 0, 0, 0.55);
+            position: relative;
+        }
+
+        .parchment-card::before {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border: 1px solid rgba(138, 102, 62, 0.45);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+
+        /* Map Canvas Container */
+        .map-viewport {
+            background: radial-gradient(ellipse at center, #f8f1e3 0%, #e7d4b3 70%, #cbb082 100%);
+            border: 4px solid #6e4e2c;
+            box-shadow: inset 0 0 50px rgba(92, 62, 30, 0.45), 0 12px 30px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Subtle Map Grid Lines */
+        .map-grid-bg {
+            background-size: 60px 60px;
+            background-image: 
+                linear-gradient(to right, rgba(138, 102, 62, 0.08) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(138, 102, 62, 0.08) 1px, transparent 1px);
+        }
+
+        /* 3D-style Dice Animation */
+        .dice-box {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s;
+            background: linear-gradient(145deg, #fffdf7, #e6d5b8);
+            border: 2px solid #8a663e;
+            box-shadow: 0 5px 0 #6e4e2c, 0 8px 15px rgba(0,0,0,0.35);
+        }
+
+        .dice-box:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #6e4e2c, 0 4px 8px rgba(0,0,0,0.35);
+        }
+
+        .dice-rolling {
+            animation: diceShake 0.45s infinite ease-in-out;
+        }
+
+        @keyframes diceShake {
+            0% { transform: rotate(0deg) scale(1.05); }
+            25% { transform: rotate(-14deg) scale(1.1); }
+            50% { transform: rotate(12deg) scale(1.08); }
+            75% { transform: rotate(-8deg) scale(1.1); }
+            100% { transform: rotate(0deg) scale(1.05); }
+        }
+
+        /* Player Token Smooth Movement */
+        .player-token {
+            transition: left 0.32s cubic-bezier(0.25, 1, 0.5, 1), top 0.32s cubic-bezier(0.25, 1, 0.5, 1), transform 0.25s ease;
+            filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.55));
+            z-index: 30;
+        }
+
+        .player-token.active-turn {
+            z-index: 40;
+            animation: tokenPulse 1.4s infinite ease-in-out;
+        }
+
+        @keyframes tokenPulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1.18); 
+                box-shadow: 0 0 0 4px #fde047, 0 0 18px 6px rgba(250, 204, 21, 0.9);
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.36); 
+                box-shadow: 0 0 0 6px #fef08a, 0 0 28px 10px rgba(250, 204, 21, 1);
+            }
+        }
+
+        /* Board Space Node Styling */
+        .board-space {
+            transform: translate(-50%, -50%);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            z-index: 15;
+        }
+
+        .board-space:hover {
+            transform: translate(-50%, -50%) scale(1.18);
+            z-index: 25;
+        }
+
+        /* Custom Scrollbar for Scripture Log */
+        .parchment-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .parchment-scroll::-webkit-scrollbar-track {
+            background: rgba(138, 102, 62, 0.15);
+            border-radius: 999px;
+        }
+        .parchment-scroll::-webkit-scrollbar-thumb {
+            background: #8a663e;
+            border-radius: 999px;
+        }
+
+        /* Gold Foil Button */
+        .btn-gold {
+            background: linear-gradient(180deg, #e5b942 0%, #b8871c 100%);
+            border: 2px solid #6e4c10;
+            color: #241505;
+            box-shadow: 0 4px 0 #593c0a, 0 6px 14px rgba(0,0,0,0.3);
+            transition: all 0.15s ease;
+        }
+        .btn-gold:hover:not(:disabled) {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+        .btn-gold:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #593c0a, 0 3px 6px rgba(0,0,0,0.3);
+        }
+        .btn-gold:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        /* Modal Backdrop Fade */
+        .modal-backdrop {
+            background: rgba(20, 13, 7, 0.78);
+            backdrop-filter: blur(3px);
+        }
+    </style>
+</head>
+<body class="p-2 sm:p-4 flex flex-col items-center justify-between">
+
+    <!-- Top Header Banner -->
+    <header class="w-full max-w-[1440px] mb-3 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 parchment-card rounded-xl">
+        <div class="flex items-center gap-3">
+            <!-- Mini Compass Emblem -->
+            <div class="w-10 h-10 rounded-full bg-amber-900/15 border-2 border-amber-800 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-amber-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#c59b27"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-2xl font-bold tracking-wide text-amber-950 leading-tight">
+                    Journey Through the Book of Mormon
+                </h1>
+                <p class="text-xs sm:text-sm text-amber-900/80 italic">
+                    From Jerusalem &amp; the Wilderness to the Hill Cumorah
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+            <button onclick="toggleLegendModal(true)" class="px-3 py-1.5 rounded-lg bg-amber-900/10 hover:bg-amber-900/20 border border-amber-800/50 text-xs sm:text-sm font-semibold text-amber-950 transition">
+                🗺️ Era Guide &amp; Rules
+            </button>
+            <button onclick="openSetupModal()" class="px-3 py-1.5 rounded-lg bg-red-900/15 hover:bg-red-900/25 border border-red-900/40 text-xs sm:text-sm font-semibold text-red-950 transition">
+                🔄 New Game
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Game Arena -->
+    <main class="w-full max-w-[1440px] flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        
+        <!-- Left / Center: Winding Scenic Map Board (8 cols on lg) -->
+        <section class="lg:col-span-8 xl:col-span-9 flex flex-col">
+            <div id="boardContainer" class="map-viewport map-grid-bg rounded-2xl w-full h-[540px] sm:h-[640px] lg:h-[710px] select-none">
+                
+                <!-- Decorative Map Corner Flourishes & Compass Rose -->
+                <svg class="absolute top-3 left-3 w-12 h-12 text-amber-900/25 pointer-events-none" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 32 V4 H32 M12 24 V12 H24"/>
+                </svg>
+                <svg class="absolute top-3 right-3 w-12 h-12 text-amber-900/25 pointer-events-none" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M60 32 V4 H32 M52 24 V12 H40"/>
+                </svg>
+                <svg class="absolute bottom-3 left-3 w-12 h-12 text-amber-900/25 pointer-events-none" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 32 V60 H32 M12 40 V52 H24"/>
+                </svg>
+                <svg class="absolute bottom-3 right-3 w-12 h-12 text-amber-900/25 pointer-events-none" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M60 32 V60 H32 M52 40 V52 H40"/>
+                </svg>
+
+                <!-- Large Watermark Compass Rose -->
+                <svg class="absolute right-6 bottom-6 w-36 h-36 sm:w-44 sm:h-44 text-amber-900/10 pointer-events-none" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="6 4"/>
+                    <circle cx="100" cy="100" r="72" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <polygon points="100,10 116,84 190,100 116,116 100,190 84,116 10,100 84,84" fill="currentColor"/>
+                    <polygon points="100,32 108,92 168,100 108,108 100,168 92,108 32,100 92,92" fill="#f6eedc"/>
+                    <text x="100" y="25" text-anchor="middle" font-family="Cinzel" font-size="14" font-weight="bold" fill="currentColor">N</text>
+                </svg>
+
+                <!-- SVG Trail Path Layer (Drawn dynamically via JS) -->
+                <svg id="trailSvg" class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 1000 720" preserveAspectRatio="none"></svg>
+
+                <!-- Scenic Landmarks Layer (10 Custom Inline SVG Illustrations) -->
+                <div id="landmarksLayer" class="absolute inset-0 w-full h-full pointer-events-none"></div>
+
+                <!-- 50 Board Spaces Layer -->
+                <div id="spacesLayer" class="absolute inset-0 w-full h-full"></div>
+
+                <!-- Player Tokens Layer -->
+                <div id="tokensLayer" class="absolute inset-0 w-full h-full pointer-events-none"></div>
+
+                <!-- Space Type Quick Key Overlay (Bottom Left) -->
+                <div class="absolute bottom-2.5 left-3 z-20 bg-[#f6eedc]/90 backdrop-blur-xs border border-amber-800/40 rounded-lg px-2.5 py-1.5 flex flex-wrap items-center gap-3 text-[11px] sm:text-xs shadow-sm">
+                    <span class="flex items-center gap-1 font-semibold text-amber-950">
+                        <span class="inline-block w-3.5 h-3.5 rounded-full bg-amber-600 text-white text-[9px] flex items-center justify-center">★</span> Event
+                    </span>
+                    <span class="flex items-center gap-1 font-semibold text-emerald-900">
+                        <span class="inline-block w-3.5 h-3.5 rounded-full bg-emerald-600 text-white text-[9px] flex items-center justify-center">▲</span> Blessing
+                    </span>
+                    <span class="flex items-center gap-1 font-semibold text-red-900">
+                        <span class="inline-block w-3.5 h-3.5 rounded-full bg-red-700 text-white text-[9px] flex items-center justify-center">▼</span> Trial
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Sidebar: Controls, Players & Scripture Log (4 cols on lg) -->
+        <aside class="lg:col-span-4 xl:col-span-3 flex flex-col gap-3">
+            
+            <!-- Turn & Dice Control Panel -->
+            <div class="parchment-card rounded-2xl p-4 flex flex-col items-center text-center">
+                <div class="w-full flex items-center justify-between border-b border-amber-900/20 pb-2 mb-3">
+                    <span class="text-xs font-cinzel font-bold uppercase tracking-wider text-amber-900">Current Turn</span>
+                    <span id="turnCounterBadge" class="text-xs font-sans-ui font-semibold px-2 py-0.5 rounded-full bg-amber-900/15 text-amber-950">Round 1</span>
+                </div>
+
+                <!-- Active Player Banner -->
+                <div id="activePlayerBanner" class="w-full rounded-xl p-2.5 mb-3 border border-amber-800/30 bg-white/40 flex items-center justify-center gap-2.5">
+                    <span id="activePlayerIcon" class="w-9 h-9 rounded-full flex items-center justify-center border-2 border-amber-900/40 shadow-sm shrink-0"></span>
+                    <div class="text-left">
+                        <div id="activePlayerName" class="font-cinzel font-bold text-base text-amber-950 leading-tight">Player 1</div>
+                        <div id="activePlayerEra" class="text-xs text-amber-900/80">Space 1 • Jerusalem</div>
+                    </div>
+                </div>
+
+                <!-- Dice & Roll Button -->
+                <div class="flex items-center justify-center gap-4 my-1">
+                    <div id="diceDisplay" class="dice-box w-16 h-16 rounded-xl flex items-center justify-center text-3xl font-bold text-amber-950 select-none">
+                        🎲
+                    </div>
+                    <button id="rollBtn" onclick="handleRollClick()" class="btn-gold px-5 py-3.5 rounded-xl font-cinzel font-bold text-base sm:text-lg tracking-wide cursor-pointer">
+                        Roll Die
+                    </button>
+                </div>
+
+                <p id="statusMessage" class="mt-3 text-xs sm:text-sm font-medium text-amber-950/90 min-h-[20px]">
+                    Click "Roll Die" to begin your journey!
+                </p>
+            </div>
+
+            <!-- Travelers Standings -->
+            <div class="parchment-card rounded-2xl p-3.5">
+                <h2 class="font-cinzel font-bold text-sm uppercase tracking-wider text-amber-950 border-b border-amber-900/20 pb-1.5 mb-2.5 flex items-center justify-between">
+                    <span>Travelers</span>
+                    <span class="text-[11px] font-sans-ui font-normal text-amber-900/75">Goal: Space 50</span>
+                </h2>
+                <div id="playerStandingsList" class="space-y-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Scripture & Event Chronicle Log -->
+            <div class="parchment-card rounded-2xl p-3.5 flex-1 flex flex-col min-h-[210px] max-h-[300px]">
+                <h2 class="font-cinzel font-bold text-sm uppercase tracking-wider text-amber-950 border-b border-amber-900/20 pb-1.5 mb-2 flex items-center gap-1.5">
+                    <span>📜</span> Scripture Chronicle
+                </h2>
+                <div id="scriptureLog" class="parchment-scroll flex-1 overflow-y-auto space-y-2 pr-1 text-xs">
+                    <div class="p-2 rounded-lg bg-amber-900/10 border border-amber-800/20 text-amber-950/80 italic">
+                        "I, Nephi, having been born of goodly parents..." — Your chronicle begins at Jerusalem.
+                    </div>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: GAME SETUP MODAL                                             -->
+    <!-- ===================================================================== -->
+    <div id="setupModal" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl">
+            <div class="text-center border-b border-amber-900/25 pb-3 mb-4">
+                <span class="text-xs font-cinzel uppercase tracking-widest text-amber-800 font-bold">Interactive Scripture Trail</span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-amber-950 mt-0.5">Begin Your Journey</h2>
+                <p class="text-xs sm:text-sm text-amber-900/85 mt-1">
+                    Traverse 50 spaces across 10 eras of the Book of Mormon—from Lehi's departure out of Jerusalem to Moroni burying the plates at Cumorah.
+                </p>
+            </div>
+
+            <!-- Game Mode Selection -->
+            <div class="mb-4">
+                <label class="block font-cinzel font-bold text-xs uppercase tracking-wider text-amber-950 mb-2">Select Game Mode</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" onclick="selectMode('solo')" id="mode-solo" class="mode-btn p-2.5 rounded-xl border-2 border-amber-800 bg-amber-500/25 text-center transition">
+                        <div class="text-lg">🧭</div>
+                        <div class="font-bold text-xs text-amber-950">1P Solo</div>
+                        <div class="text-[10px] text-amber-900/75">Scenic Trail</div>
+                    </button>
+                    <button type="button" onclick="selectMode('ai')" id="mode-ai" class="mode-btn p-2.5 rounded-xl border border-amber-800/40 bg-white/40 hover:bg-white/70 text-center transition">
+                        <div class="text-lg">🤖</div>
+                        <div class="font-bold text-xs text-amber-950">1P vs. AI</div>
+                        <div class="text-[10px] text-amber-900/75">Race Nephi Bot</div>
+                    </button>
+                    <button type="button" onclick="selectMode('multi')" id="mode-multi" class="mode-btn p-2.5 rounded-xl border border-amber-800/40 bg-white/40 hover:bg-white/70 text-center transition">
+                        <div class="text-lg">👥</div>
+                        <div class="font-bold text-xs text-amber-950">2–4 Players</div>
+                        <div class="text-[10px] text-amber-900/75">Pass &amp; Play</div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Player Count Selector (Visible only in Multi mode) -->
+            <div id="multiCountRow" class="mb-4 hidden">
+                <label class="block font-cinzel font-bold text-xs uppercase tracking-wider text-amber-950 mb-1.5">Number of Travelers</label>
+                <div class="flex gap-2">
+                    <button type="button" onclick="setPlayerCount(2)" id="count-2" class="count-btn flex-1 py-1.5 rounded-lg border-2 border-amber-800 bg-amber-500/25 font-bold text-sm">2 Players</button>
+                    <button type="button" onclick="setPlayerCount(3)" id="count-3" class="count-btn flex-1 py-1.5 rounded-lg border border-amber-800/40 bg-white/40 font-bold text-sm">3 Players</button>
+                    <button type="button" onclick="setPlayerCount(4)" id="count-4" class="count-btn flex-1 py-1.5 rounded-lg border border-amber-800/40 bg-white/40 font-bold text-sm">4 Players</button>
+                </div>
+            </div>
+
+            <!-- Player Customization Slots -->
+            <div id="playerConfigContainer" class="space-y-2.5 mb-5 max-h-[240px] overflow-y-auto pr-1 parchment-scroll">
+                <!-- Populated dynamically by JS -->
+            </div>
+
+            <button onclick="startGame()" class="btn-gold w-full py-3 rounded-xl font-cinzel font-bold text-lg tracking-wider cursor-pointer">
+                Start Expedition ➔
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: SCRIPTURE EVENT / BLESSING / TRIAL CARD MODAL                -->
+    <!-- ===================================================================== -->
+    <div id="eventModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl text-center transform transition-all">
+            <div id="eventBadge" class="inline-block px-3 py-1 rounded-full text-xs font-cinzel font-bold uppercase tracking-wider mb-2 bg-amber-800 text-amber-50">
+                Era Event
+            </div>
+            <div id="eventEmoji" class="text-4xl my-2">📜</div>
+            <h3 id="eventTitle" class="text-xl sm:text-2xl font-bold text-amber-950 leading-snug">
+                Title of Liberty
+            </h3>
+            <p id="eventReference" class="text-xs font-cinzel font-bold text-amber-800 tracking-wide mt-1 mb-3">
+                Alma 46:12–13
+            </p>
+            <div class="bg-white/55 border border-amber-800/30 rounded-xl p-3.5 mb-4 text-sm text-amber-950 leading-relaxed">
+                <p id="eventDescription">
+                    Captain Moroni rends his coat and writes a reminder of liberty, inspiring the people to defend their faith and families.
+                </p>
+            </div>
+            <div id="eventEffectBox" class="rounded-xl p-2.5 mb-4 font-bold text-sm bg-emerald-900/15 border border-emerald-800/40 text-emerald-950">
+                Blessing: Advance 3 spaces!
+            </div>
+            <!-- AI Reading Timer Progress Bar (Only shown during AI events) -->
+            <div id="aiTimerContainer" class="hidden mb-3">
+                <div class="w-full h-2 bg-amber-950/15 rounded-full overflow-hidden">
+                    <div id="aiTimerBar" class="h-full bg-amber-700 rounded-full" style="width: 100%;"></div>
+                </div>
+                <p id="aiTimerLabel" class="text-[11px] text-amber-900/80 mt-1 font-sans-ui">
+                    Nephi Bot is reading... (5s)
+                </p>
+            </div>
+            <button id="eventContinueBtn" onclick="resolveEventCard()" class="btn-gold w-full py-2.5 rounded-xl font-cinzel font-bold text-base cursor-pointer">
+                Continue Journey
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: ERA GUIDE & RULES MODAL                                      -->
+    <!-- ===================================================================== -->
+    <div id="legendModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between border-b border-amber-900/25 pb-2.5 mb-3">
+                <h2 class="text-xl sm:text-2xl font-bold text-amber-950">🗺️ The 10 Eras &amp; Trail Rules</h2>
+                <button onclick="toggleLegendModal(false)" class="w-8 h-8 rounded-full bg-amber-900/15 hover:bg-amber-900/30 font-bold text-amber-950">✕</button>
+            </div>
+            <div class="parchment-scroll overflow-y-auto pr-2 space-y-3 text-xs sm:text-sm">
+                <div class="bg-white/50 p-3 rounded-xl border border-amber-800/25">
+                    <h3 class="font-cinzel font-bold text-amber-950 mb-1">How to Play</h3>
+                    <ul class="list-disc list-inside space-y-1 text-amber-950/90">
+                        <li>Roll the 6-sided die on your turn to advance along the 50-space winding trail.</li>
+                        <li><strong>★ Event Spaces:</strong> Draw a scripture card tailored to your current Book of Mormon era.</li>
+                        <li><strong>▲ Blessing Spaces:</strong> Divine guidance or righteous courage propels you forward!</li>
+                        <li><strong>▼ Trial Spaces:</strong> Wilderness hardships or ambushes set you back or cost a turn.</li>
+                        <li><strong>Space 50 (Hill Cumorah):</strong> Reach Space 50 to witness Moroni burying the golden plates and win!</li>
+                    </ul>
+                </div>
+                <div id="eraGuideGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: VICTORY MODAL                                                -->
+    <!-- ===================================================================== -->
+    <div id="victoryModal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-4">
+        <div class="parchment-card rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
+            <div class="w-16 h-16 mx-auto mb-2 rounded-full bg-amber-950 border-2 border-amber-500 flex items-center justify-center shadow-md">
+                <svg viewBox="0 0 36 36" class="w-12 h-12">
+                    <defs>
+                        <linearGradient id="moroniVictoryGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef9c3"/>
+                            <stop offset="50%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#a16207"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Angel Moroni Silhouette -->
+                    <circle cx="15" cy="9" r="2.6" fill="url(#moroniVictoryGold)"/>
+                    <path d="M12.5 12.5 L18 12.5 L20 23 L17.5 31 L12 31 L10.5 22 Z" fill="url(#moroniVictoryGold)" stroke="#713f12" stroke-width="0.6"/>
+                    <!-- Left Arm Holding Plates/Scroll -->
+                    <path d="M12 14 L9.5 19 L12.5 20.5" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                    <!-- Right Arm Raising Trumpet -->
+                    <path d="M17.5 13.5 L21.5 10.5" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                    <!-- Herald Trumpet -->
+                    <polygon points="17.5,9.5 30,5.5 30,10.5 17.5,10.5" fill="url(#moroniVictoryGold)" stroke="#713f12" stroke-width="0.5"/>
+                    <!-- Pedestal -->
+                    <ellipse cx="15" cy="31.5" rx="5.5" ry="1.5" fill="#ca8a04" stroke="#713f12" stroke-width="0.6"/>
+                </svg>
+            </div>
+            <span class="text-xs font-cinzel font-bold uppercase tracking-widest text-amber-800">Journey Complete</span>
+            <h2 id="winnerTitle" class="text-2xl sm:text-3xl font-bold text-amber-950 mt-1">Player 1 Reached Cumorah!</h2>
+            <p class="text-xs font-cinzel font-semibold text-amber-800 mt-1">Moroni 10:2–4</p>
+            <p class="text-sm text-amber-950/90 mt-3 bg-white/55 p-3.5 rounded-xl border border-amber-800/30 leading-relaxed">
+                "And I seal up these records, after I have spoken a few words by way of exhortation unto you... ask God, the Eternal Father, in the name of Christ, if these things are not true."
+            </p>
+            <div id="victoryStats" class="my-4 text-xs sm:text-sm font-semibold text-amber-950 bg-amber-900/10 rounded-xl p-3">
+                Completed in 14 rounds!
+            </div>
+            <button onclick="openSetupModal()" class="btn-gold w-full py-3 rounded-xl font-cinzel font-bold text-base cursor-pointer">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- GAME LOGIC & DATA                                                     -->
+    <!-- ===================================================================== -->
+    <script>
+        /* =========================================================================
+           1. THE 10 ERAS OF THE BOOK OF MORMON (ZONES 1-10, 5 SPACES EACH)
+           ========================================================================= */
+        const ERAS = [
+            {
+                id: 1,
+                name: "Jerusalem & The Wilderness",
+                shortName: "Wilderness",
+                range: [1, 5],
+                color: "#c27d38",      // Desert ochre
+                bgLight: "#f4e1c8",
+                landmarkPos: { x: 95, y: 155 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Desert Dunes -->
+                        <path d="M4 56 Q25 44 46 56 T78 56 L78 63 L4 63 Z" fill="#d99b52"/>
+                        <!-- Lehi's Tent -->
+                        <polygon points="36,18 12,54 60,54" fill="#8c5327" stroke="#4a2810" stroke-width="2"/>
+                        <polygon points="36,18 28,54 44,54" fill="#5e3414"/>
+                        <!-- Liahona Gold Orb -->
+                        <circle cx="64" cy="24" r="10" fill="#e6b83a" stroke="#6e4c10" stroke-width="2"/>
+                        <path d="M64 16 L64 32 M56 24 L72 24" stroke="#6e4c10" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 2,
+                name: "The Ocean & Promised Land",
+                shortName: "The Ocean",
+                range: [6, 10],
+                color: "#2b7a9b",      // Deep sea blue
+                bgLight: "#d2eaf5",
+                landmarkPos: { x: 430, y: 42 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Ocean Waves -->
+                        <path d="M6 52 Q18 46 30 52 T54 52 T76 52 L76 62 L6 62 Z" fill="#2b7a9b"/>
+                        <!-- Nephi's Ship Hull -->
+                        <path d="M16 38 L64 38 L55 51 L25 51 Z" fill="#7c4722" stroke="#3b200d" stroke-width="2"/>
+                        <!-- Mast & Sail -->
+                        <line x1="40" y1="10" x2="40" y2="38" stroke="#3b200d" stroke-width="2.5"/>
+                        <path d="M40 12 Q60 22 40 34 Z" fill="#f7eedc" stroke="#7c4722" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 3,
+                name: "The Split: Nephites & Lamanites",
+                shortName: "The Split",
+                range: [11, 15],
+                color: "#7c5899",      // Royal/division purple
+                bgLight: "#e8dff2",
+                landmarkPos: { x: 895, y: 120 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Temple Pillar / City of Nephi -->
+                        <rect x="22" y="22" width="36" height="34" fill="#e6dcc8" stroke="#5c4938" stroke-width="2"/>
+                        <polygon points="18,22 40,8 62,22" fill="#8f69a8" stroke="#4a315c" stroke-width="2"/>
+                        <line x1="30" y1="22" x2="30" y2="56" stroke="#5c4938" stroke-width="2"/>
+                        <line x1="40" y1="22" x2="40" y2="56" stroke="#5c4938" stroke-width="2"/>
+                        <line x1="50" y1="22" x2="50" y2="56" stroke="#5c4938" stroke-width="2"/>
+                    </svg>`
+            },
+            {
+                id: 4,
+                name: "King Benjamin's Tower",
+                shortName: "Benjamin's Tower",
+                range: [16, 20],
+                color: "#b8861e",      // Warm royal gold
+                bgLight: "#f7ecd0",
+                landmarkPos: { x: 360, y: 162 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Wooden Tower -->
+                        <polygon points="28,16 52,16 58,58 22,58" fill="#9c6434" stroke="#4a2c11" stroke-width="2"/>
+                        <rect x="24" y="11" width="32" height="6" fill="#d9a432" stroke="#4a2c11" stroke-width="1.5"/>
+                        <!-- Crossbeams -->
+                        <line x1="25" y1="30" x2="55" y2="30" stroke="#4a2c11" stroke-width="2"/>
+                        <line x1="23" y1="44" x2="57" y2="44" stroke="#4a2c11" stroke-width="2"/>
+                        <!-- Tents Around Tower -->
+                        <polygon points="10,46 2,58 18,58" fill="#e8dcc5" stroke="#5e4934" stroke-width="1.5"/>
+                        <polygon points="70,46 62,58 78,58" fill="#e8dcc5" stroke="#5e4934" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 5,
+                name: "King Noah & Abinadi",
+                shortName: "King Noah",
+                range: [21, 25],
+                color: "#b83b2b",      // Crimson flame
+                bgLight: "#f7dad6",
+                landmarkPos: { x: 110, y: 270 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Palace / Throne -->
+                        <rect x="16" y="24" width="32" height="34" fill="#c99e75" stroke="#523318" stroke-width="2"/>
+                        <polygon points="14,24 32,12 50,24" fill="#8f291d" stroke="#47110a" stroke-width="1.5"/>
+                        <!-- Abinadi Fire / Spirit -->
+                        <path d="M60 58 C48 46, 54 32, 60 22 C66 32, 72 46, 60 58 Z" fill="#e8641c" stroke="#8a2608" stroke-width="1.5"/>
+                        <path d="M60 56 C54 48, 57 38, 60 32 C63 38, 66 48, 60 56 Z" fill="#f5c542"/>
+                    </svg>`
+            },
+            {
+                id: 6,
+                name: "Alma & Alma the Younger",
+                shortName: "Waters of Mormon",
+                range: [26, 30],
+                color: "#2e8555",      // Forest & spring green
+                bgLight: "#d4f0e0",
+                landmarkPos: { x: 360, y: 365 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Waters of Mormon Pool -->
+                        <ellipse cx="42" cy="52" rx="30" ry="9" fill="#3696b8" stroke="#1b5870" stroke-width="2"/>
+                        <!-- Forest Trees -->
+                        <polygon points="22,16 10,44 34,44" fill="#2e8555" stroke="#184d30" stroke-width="1.5"/>
+                        <polygon points="58,20 48,45 68,45" fill="#3ca169" stroke="#184d30" stroke-width="1.5"/>
+                    </svg>`
+            },
+            {
+                id: 7,
+                name: "The War Chapters: Moroni & Stripling Warriors",
+                shortName: "War Chapters",
+                range: [31, 35],
+                color: "#9e3333",      // Banner scarlet
+                bgLight: "#f5d7d7",
+                landmarkPos: { x: 890, y: 390 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Spear / Flagpole -->
+                        <line x1="22" y1="8" x2="22" y2="60" stroke="#4a2c11" stroke-width="3"/>
+                        <!-- Title of Liberty Banner -->
+                        <path d="M22 12 L62 16 L54 27 L62 36 L22 34 Z" fill="#f5ebd6" stroke="#8a261c" stroke-width="2"/>
+                        <line x1="28" y1="20" x2="50" y2="21" stroke="#8a261c" stroke-width="2"/>
+                        <line x1="28" y1="26" x2="46" y2="27" stroke="#8a261c" stroke-width="2"/>
+                        <!-- Shield -->
+                        <path d="M52 38 L68 38 L68 49 C68 56 60 60 60 60 C60 60 52 56 52 49 Z" fill="#c59b27" stroke="#593c0a" stroke-width="2"/>
+                    </svg>`
+            },
+            {
+                id: 8,
+                name: "Samuel the Lamanite",
+                shortName: "Samuel on the Wall",
+                range: [36, 40],
+                color: "#8a5a36",      // Stone wall brown
+                bgLight: "#ebd9c8",
+                landmarkPos: { x: 560, y: 495 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Zarahemla City Wall -->
+                        <rect x="14" y="28" width="52" height="30" fill="#a87c56" stroke="#4d331d" stroke-width="2"/>
+                        <path d="M14 28 V22 H24 V28 H34 V22 H46 V28 H56 V22 H66 V28" fill="#a87c56" stroke="#4d331d" stroke-width="2"/>
+                        <!-- Samuel Silhouette on Wall -->
+                        <circle cx="40" cy="11" r="4" fill="#4d331d"/>
+                        <path d="M34 22 L40 15 L46 22 Z" fill="#8c261c"/>
+                        <!-- Flying Arrows Missing -->
+                        <line x1="12" y1="14" x2="26" y2="18" stroke="#4d331d" stroke-width="1.5" stroke-dasharray="3 2"/>
+                    </svg>`
+            },
+            {
+                id: 9,
+                name: "The Visitation of Christ",
+                shortName: "Visitation of Christ",
+                range: [41, 45],
+                color: "#d49b1a",      // Radiant celestial gold
+                bgLight: "#fcf3d2",
+                landmarkPos: { x: 350, y: 635 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Radiant Sunburst -->
+                        <circle cx="40" cy="18" r="11" fill="#ffe47a" stroke="#d49b1a" stroke-width="1.5"/>
+                        <path d="M40 2 V7 M24 8 L28 11 M56 8 L52 11 M19 18 H24 M56 18 H61" stroke="#d49b1a" stroke-width="2"/>
+                        <!-- Temple at Bountiful -->
+                        <rect x="20" y="34" width="40" height="24" fill="#fffdf7" stroke="#8a663e" stroke-width="2"/>
+                        <polygon points="16,34 40,22 64,34" fill="#e6b83a" stroke="#6e4c10" stroke-width="2"/>
+                    </svg>`
+            },
+            {
+                id: 10,
+                name: "Final Battles & Hill Cumorah",
+                shortName: "Hill Cumorah",
+                range: [46, 50],
+                color: "#57483b",      // Earth & Golden Plates
+                bgLight: "#e3dcd5",
+                landmarkPos: { x: 750, y: 615 },
+                svg: `
+                    <svg viewBox="0 0 80 65" class="w-16 h-14 sm:w-20 sm:h-16 drop-shadow">
+                        <!-- Hill Cumorah -->
+                        <path d="M6 58 Q40 16 74 58 Z" fill="#6b7a47" stroke="#384221" stroke-width="2"/>
+                        <!-- Golden Plates & Stone Box -->
+                        <rect x="30" y="34" width="20" height="14" rx="2" fill="#f2c438" stroke="#6e4c10" stroke-width="2"/>
+                        <line x1="33" y1="38" x2="47" y2="38" stroke="#6e4c10" stroke-width="1.5"/>
+                        <line x1="33" y1="42" x2="47" y2="42" stroke="#6e4c10" stroke-width="1.5"/>
+                    </svg>`
+            }
+        ];
+
+        /* =========================================================================
+           2. 50-SPACE WINDING SERPENTINE COORDINATES (1000 x 720 Virtual Canvas)
+           ========================================================================= */
+        const SPACE_COORDS = [
+            // Row 1 (Left -> Right, Spaces 1-10: Wilderness & Ocean)
+            { x: 75,  y: 95 },  // 1 (Start: Jerusalem)
+            { x: 165, y: 82 },  // 2
+            { x: 255, y: 98 },  // 3
+            { x: 345, y: 112 }, // 4
+            { x: 435, y: 96 },  // 5
+            { x: 525, y: 80 },  // 6 (Zone 2: Ocean)
+            { x: 615, y: 92 },  // 7
+            { x: 705, y: 105 }, // 8
+            { x: 795, y: 90 },  // 9
+            { x: 875, y: 118 }, // 10
+
+            // Row 2 (Right -> Left, Spaces 11-20: The Split & King Benjamin)
+            { x: 855, y: 192 }, // 11 (Zone 3: Split)
+            { x: 765, y: 215 }, // 12
+            { x: 675, y: 245 }, // 13
+            { x: 585, y: 230 }, // 14
+            { x: 495, y: 210 }, // 15
+            { x: 405, y: 222 }, // 16 (Zone 4: King Benjamin)
+            { x: 315, y: 242 }, // 17
+            { x: 225, y: 225 }, // 18
+            { x: 145, y: 205 }, // 19
+            { x: 85,  y: 235 }, // 20
+
+            // Row 3 (Left -> Right, Spaces 21-30: King Noah & Alma)
+            { x: 95,  y: 325 }, // 21 (Zone 5: King Noah)
+            { x: 185, y: 345 }, // 22
+            { x: 275, y: 325 }, // 23
+            { x: 365, y: 312 }, // 24
+            { x: 455, y: 332 }, // 25
+            { x: 545, y: 355 }, // 26 (Zone 6: Alma)
+            { x: 635, y: 340 }, // 27
+            { x: 725, y: 322 }, // 28
+            { x: 815, y: 338 }, // 29
+            { x: 880, y: 375 }, // 30
+
+            // Row 4 (Right -> Left, Spaces 31-40: War Chapters & Samuel)
+            { x: 845, y: 452 }, // 31 (Zone 7: War Chapters)
+            { x: 755, y: 468 }, // 32
+            { x: 665, y: 445 }, // 33
+            { x: 575, y: 432 }, // 34
+            { x: 485, y: 452 }, // 35
+            { x: 395, y: 472 }, // 36 (Zone 8: Samuel)
+            { x: 305, y: 455 }, // 37
+            { x: 215, y: 438 }, // 38
+            { x: 130, y: 455 }, // 39
+            { x: 85,  y: 505 }, // 40
+
+            // Row 5 (Left -> Right, Spaces 41-50: Visitation of Christ & Cumorah)
+            { x: 145, y: 585 }, // 41 (Zone 9: Visitation of Christ)
+            { x: 235, y: 605 }, // 42
+            { x: 325, y: 585 }, // 43
+            { x: 415, y: 572 }, // 44
+            { x: 505, y: 595 }, // 45
+            { x: 595, y: 615 }, // 46 (Zone 10: Cumorah)
+            { x: 685, y: 592 }, // 47
+            { x: 775, y: 575 }, // 48
+            { x: 860, y: 595 }, // 49
+            { x: 915, y: 655 }  // 50 (Finish: Moroni Buries Plates)
+        ];
+
+        /* =========================================================================
+           3. SPECIAL BOARD SPACES & SCRIPTURE EVENT DECKS (TAILORED PER ERA)
+           ========================================================================= */
+        // Space Types: 'normal', 'event', 'blessing', 'trial'
+        const SPACE_TYPES = {
+            2: 'event',    4: 'trial',    5: 'blessing',
+            7: 'event',    8: 'trial',    10: 'blessing',
+            12: 'event',   14: 'blessing', 15: 'trial',
+            17: 'event',   19: 'blessing',
+            22: 'trial',   23: 'event',    25: 'blessing',
+            27: 'blessing',28: 'event',    30: 'trial',
+            32: 'blessing',33: 'event',    35: 'trial',
+            37: 'event',   39: 'blessing', 40: 'trial',
+            42: 'blessing',43: 'event',    45: 'blessing',
+            47: 'trial',   48: 'event',    49: 'trial'
+        };
+
+        // Rich Event Cards organized by Era ID (1-10)
+        const ERA_EVENTS = {
+            1: [
+                {
+                    type: 'blessing',
+                    emoji: '🧭',
+                    title: 'Guided by the Liahona',
+                    ref: '1 Nephi 16:10, 28',
+                    desc: 'You heed the spindles of the brass ball according to your faith and diligence in the wilderness.',
+                    effectText: 'Blessing: Advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '🏹',
+                    title: 'Broken Steel Bow',
+                    ref: '1 Nephi 16:18–23',
+                    desc: 'Nephi’s fine steel bow breaks while hunting, causing hunger and murmuring in the camp.',
+                    effectText: 'Trial: Move back 1 space while crafting a wooden bow.',
+                    move: -1
+                },
+                {
+                    type: 'event',
+                    emoji: '📜',
+                    title: 'Retrieving the Brass Plates',
+                    ref: '1 Nephi 4:24–38',
+                    desc: 'Led by the Spirit, Nephi obtains the sacred records from Laban’s treasury so your family keeps their heritage.',
+                    effectText: 'Blessing: Roll the die again!',
+                    extraRoll: true
+                }
+            ],
+            2: [
+                {
+                    type: 'blessing',
+                    emoji: '⛵',
+                    title: 'Building the Ship at Bountiful',
+                    ref: '1 Nephi 18:1–4',
+                    desc: 'Following the Lord’s workmanship rather than the manner of men, your vessel is launched into the deep.',
+                    effectText: 'Blessing: Catch a strong wind—advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '⛈️',
+                    title: 'Tempest on the Great Deep',
+                    ref: '1 Nephi 18:13–15',
+                    desc: 'Rebellion on board causes the Liahona to cease working, and a fierce storm drives the ship backward.',
+                    effectText: 'Trial: Driven back 2 spaces!',
+                    move: -2
+                }
+            ],
+            3: [
+                {
+                    type: 'event',
+                    emoji: '🏛️',
+                    title: 'Land of Nephi & The Temple',
+                    ref: '2 Nephi 5:16–17',
+                    desc: 'Separating from contention, Nephi leads his people to build a temple and live after the manner of happiness.',
+                    effectText: 'Blessing: Advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '⚔️',
+                    title: 'Border Skirmishes',
+                    ref: 'Jacob 7:24',
+                    desc: 'Constant watchfulness is required as Lamanite armies test the borders of your new settlement.',
+                    effectText: 'Trial: Lose 1 turn fortifying the city.',
+                    skipTurn: true
+                }
+            ],
+            4: [
+                {
+                    type: 'blessing',
+                    emoji: '👑',
+                    title: 'King Benjamin’s Sermon',
+                    ref: 'Mosiah 2:17; 4:2',
+                    desc: '"When ye are in the service of your fellow beings ye are only in the service of your God." Your people experience a mighty change of heart!',
+                    effectText: 'Blessing: Advance 3 spaces!',
+                    move: 3
+                },
+                {
+                    type: 'event',
+                    emoji: '⛺',
+                    title: 'Tents Pitched Toward the Temple',
+                    ref: 'Mosiah 2:6',
+                    desc: 'Every family pitches their tent with the door facing the temple so all can hear the words of their king.',
+                    effectText: 'Blessing: Roll again!',
+                    extraRoll: true
+                }
+            ],
+            5: [
+                {
+                    type: 'event',
+                    emoji: '🔥',
+                    title: 'Abinadi’s Bold Testimony',
+                    ref: 'Mosiah 13:3–4; 17:1–4',
+                    desc: 'Abinadi stands fearlessly before King Noah’s court, shining with the Spirit and planting seeds of truth in Alma’s heart.',
+                    effectText: 'Blessing: Advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '⛓️',
+                    title: 'Bondage Under King Noah',
+                    ref: 'Mosiah 11:1–6',
+                    desc: 'Heavy taxes and wicked priests burden the land of Lehi-Nephi.',
+                    effectText: 'Trial: Move back 2 spaces.',
+                    move: -2
+                }
+            ],
+            6: [
+                {
+                    type: 'blessing',
+                    emoji: '💧',
+                    title: 'Covenant at the Waters of Mormon',
+                    ref: 'Mosiah 18:8–10',
+                    desc: 'You covenant to bear one another’s burdens, mourn with those that mourn, and stand as witnesses of God.',
+                    effectText: 'Blessing: Advance 3 spaces!',
+                    move: 3
+                },
+                {
+                    type: 'event',
+                    emoji: '✨',
+                    title: 'Conversion of Alma the Younger',
+                    ref: 'Mosiah 27:24–29',
+                    desc: 'After three days of repentance, Alma is born of God and goes forth with the Sons of Mosiah to preach peace.',
+                    effectText: 'Blessing: Roll again!',
+                    extraRoll: true
+                },
+                {
+                    type: 'trial',
+                    emoji: '🏜️',
+                    title: 'Pursued by King Noah’s Army',
+                    ref: 'Mosiah 18:34',
+                    desc: 'Alerted by the Lord, Alma’s people gather their flocks and flee swiftly into the wilderness.',
+                    effectText: 'Trial: Lose 1 turn breaking camp.',
+                    skipTurn: true
+                }
+            ],
+            7: [
+                {
+                    type: 'blessing',
+                    emoji: '🚩',
+                    title: 'The Title of Liberty',
+                    ref: 'Alma 46:12–13',
+                    desc: 'Captain Moroni raises his torn coat upon a pole, rallying believers to defend their God, religion, and freedom.',
+                    effectText: 'Blessing: Advance 3 spaces!',
+                    move: 3
+                },
+                {
+                    type: 'event',
+                    emoji: '🛡️',
+                    title: 'The 2,000 Stripling Warriors',
+                    ref: 'Alma 56:47–48, 56',
+                    desc: 'Helaman’s young sons fight with astonishing courage and faith in their mothers’ words—not one life is lost!',
+                    effectText: 'Blessing: Advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '🏰',
+                    title: 'King-Men Rebellion',
+                    ref: 'Alma 51:5–7',
+                    desc: 'Internal division in Zarahemla delays reinforcements to the front lines.',
+                    effectText: 'Trial: Move back 2 spaces.',
+                    move: -2
+                }
+            ],
+            8: [
+                {
+                    type: 'blessing',
+                    emoji: '🧱',
+                    title: 'Samuel Prophesies on the Wall',
+                    ref: 'Helaman 16:1–7',
+                    desc: 'Protected by the power of God, arrows and stones cannot strike Samuel as he foretells the signs of Christ’s birth.',
+                    effectText: 'Blessing: Advance 2 spaces!',
+                    move: 2
+                },
+                {
+                    type: 'trial',
+                    emoji: '🌑',
+                    title: 'Unbelievers Set a Day of Doubt',
+                    ref: '3 Nephi 1:9',
+                    desc: 'Scorners mock the prophecies of Samuel, testing the patience of the faithful.',
+                    effectText: 'Trial: Lose 1 turn waiting in prayer.',
+                    skipTurn: true
+                }
+            ],
+            9: [
+                {
+                    type: 'blessing',
+                    emoji: '🌅',
+                    title: 'Christ Appears at Bountiful',
+                    ref: '3 Nephi 11:10–15',
+                    desc: 'The resurrected Savior descends from heaven, invites the multitude to feel the prints of the nails, and blesses the children.',
+                    effectText: 'Blessing: Advance 3 spaces in peace!',
+                    move: 3
+                },
+                {
+                    type: 'event',
+                    emoji: '🕊️',
+                    title: 'Two Hundred Years of Zion Peace',
+                    ref: '4 Nephi 1:15–17',
+                    desc: 'There is no contention in the land because of the love of God which dwells in the hearts of the people.',
+                    effectText: 'Blessing: Roll again!',
+                    extraRoll: true
+                }
+            ],
+            10: [
+                {
+                    type: 'trial',
+                    emoji: '🗡️',
+                    title: 'Gadianton Robbers Ambush',
+                    ref: 'Mormon 1:18; 2:8',
+                    desc: 'Secret combinations sweep across the land, forcing Mormon to gather the people toward Cumorah.',
+                    effectText: 'Trial: Move back 2 spaces!',
+                    move: -2
+                },
+                {
+                    type: 'event',
+                    emoji: '📀',
+                    title: 'Mormon Entrusts the Plates to Moroni',
+                    ref: 'Mormon 6:6',
+                    desc: 'Knowing the final battle is near, Mormon passes the sacred records to his son Moroni to finish and preserve.',
+                    effectText: 'Blessing: Advance 2 spaces toward Cumorah!',
+                    move: 2
+                }
+            ]
+        };
+
+        /* =========================================================================
+           4. GAME STATE & SETUP OPTIONS (CUSTOM SVG RELIC MEDALLIONS)
+           ========================================================================= */
+        const TOKEN_CHOICES = [
+            {
+                id: 'liahona',
+                name: 'The Liahona',
+                color: '#1e3a8a', // Royal Sapphire Enamel
+                svg: `<svg viewBox="0 0 36 36" class="w-full h-full p-0.5">
+                    <defs>
+                        <radialGradient id="brassSphere" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#fef08a"/>
+                            <stop offset="55%" stop-color="#eab308"/>
+                            <stop offset="100%" stop-color="#854d0e"/>
+                        </radialGradient>
+                    </defs>
+                    <circle cx="18" cy="18" r="13" fill="url(#brassSphere)" stroke="#422006" stroke-width="1.5"/>
+                    <ellipse cx="18" cy="18" rx="13" ry="5" fill="none" stroke="#713f12" stroke-width="1.3"/>
+                    <ellipse cx="18" cy="18" rx="5" ry="13" fill="none" stroke="#713f12" stroke-width="1.3"/>
+                    <polygon points="18,7 20,18 18,29 16,18" fill="#fffbeb" stroke="#713f12" stroke-width="0.9"/>
+                    <circle cx="18" cy="18" r="2.2" fill="#991b1b" stroke="#fef08a" stroke-width="0.8"/>
+                </svg>`
+            },
+            {
+                id: 'plates',
+                name: 'Brass Plates',
+                color: '#92400e', // Deep Bronze Enamel
+                svg: `<svg viewBox="0 0 36 36" class="w-full h-full p-0.5">
+                    <defs>
+                        <linearGradient id="goldLeaf" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#fef9c3"/>
+                            <stop offset="50%" stop-color="#facc15"/>
+                            <stop offset="100%" stop-color="#a16207"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Stacked Leaves -->
+                    <rect x="10" y="9" width="18" height="20" rx="1.5" fill="#ca8a04" stroke="#422006" stroke-width="1.3"/>
+                    <rect x="8" y="7" width="18" height="20" rx="1.5" fill="url(#goldLeaf)" stroke="#422006" stroke-width="1.4"/>
+                    <!-- Engraved Script Lines -->
+                    <line x1="13" y1="11" x2="23" y2="11" stroke="#713f12" stroke-width="1.3" stroke-linecap="round"/>
+                    <line x1="13" y1="15" x2="23" y2="15" stroke="#713f12" stroke-width="1.3" stroke-linecap="round"/>
+                    <line x1="13" y1="19" x2="21" y2="19" stroke="#713f12" stroke-width="1.3" stroke-linecap="round"/>
+                    <line x1="13" y1="23" x2="23" y2="23" stroke="#713f12" stroke-width="1.3" stroke-linecap="round"/>
+                    <!-- Three Binding Rings -->
+                    <ellipse cx="8" cy="11" rx="2.6" ry="1.4" fill="none" stroke="#fef08a" stroke-width="1.6"/>
+                    <ellipse cx="8" cy="17" rx="2.6" ry="1.4" fill="none" stroke="#fef08a" stroke-width="1.6"/>
+                    <ellipse cx="8" cy="23" rx="2.6" ry="1.4" fill="none" stroke="#fef08a" stroke-width="1.6"/>
+                </svg>`
+            },
+            {
+                id: 'sword',
+                name: 'Sword of Laban',
+                color: '#7f1d1d', // Crimson Velvet Enamel
+                svg: `<svg viewBox="0 0 36 36" class="w-full h-full p-0.5">
+                    <defs>
+                        <linearGradient id="steelBlade" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="50%" stop-color="#cbd5e1"/>
+                            <stop offset="100%" stop-color="#64748b"/>
+                        </linearGradient>
+                    </defs>
+                    <g transform="rotate(45 18 18)">
+                        <!-- Steel Blade -->
+                        <polygon points="18,3 21,8 20.5,23 15.5,23 15,8" fill="url(#steelBlade)" stroke="#1e293b" stroke-width="1.2"/>
+                        <line x1="18" y1="6" x2="18" y2="22" stroke="#94a3b8" stroke-width="1"/>
+                        <!-- Pure Gold Crossguard, Grip & Pommel -->
+                        <rect x="11.5" y="22.5" width="13" height="2.8" rx="1.2" fill="#facc15" stroke="#713f12" stroke-width="1.1"/>
+                        <rect x="16.3" y="25.3" width="3.4" height="5.2" fill="#b45309" stroke="#422006" stroke-width="1"/>
+                        <circle cx="18" cy="31.5" r="2.3" fill="#facc15" stroke="#713f12" stroke-width="1.1"/>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'liberty',
+                name: 'Title of Liberty',
+                color: '#065f46', // Emerald Enamel
+                svg: `<svg viewBox="0 0 36 36" class="w-full h-full p-0.5">
+                    <!-- Wooden Spear Shaft & Tip -->
+                    <line x1="10" y1="6" x2="10" y2="31" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/>
+                    <polygon points="10,4 8,8 12,8" fill="#e2e8f0" stroke="#1e293b" stroke-width="0.8"/>
+                    <!-- Waving White Banner -->
+                    <path d="M11 8 Q18 6 24 9 T30 8 L28 19 Q22 21 17 18 T11 19 Z" fill="#fffbeb" stroke="#713f12" stroke-width="1.2"/>
+                    <!-- Crimson Inscription Lines -->
+                    <line x1="13.5" y1="11.5" x2="25" y2="12" stroke="#b91c1c" stroke-width="1.4" stroke-linecap="round"/>
+                    <line x1="13.5" y1="15" x2="23.5" y2="15.3" stroke="#b91c1c" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>`
+            }
+        ];
+
+        let setupConfig = {
+            mode: 'solo', // 'solo', 'ai', 'multi'
+            playerCount: 1,
+            players: [
+                { name: 'Traveler 1', tokenIndex: 0, isAI: false },
+                { name: 'Nephi Bot',  tokenIndex: 1, isAI: true },
+                { name: 'Traveler 3', tokenIndex: 2, isAI: false },
+                { name: 'Traveler 4', tokenIndex: 3, isAI: false }
+            ]
+        };
+
+        let gameState = {
+            players: [],
+            currentPlayerIdx: 0,
+            round: 1,
+            isAnimating: false,
+            pendingEvent: null,
+            aiEventTimeout: null,
+            aiCountdownInterval: null,
+            gameOver: false
+        };
+
+        /* =========================================================================
+           5. INITIALIZATION & BOARD RENDERING
+           ========================================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBoard();
+            renderEraGuide();
+            selectMode('solo');
+        });
+
+        function getEraForSpace(spaceNum) {
+            return ERAS.find(e => spaceNum >= e.range[0] && spaceNum <= e.range[1]) || ERAS[0];
+        }
+
+        function renderBoard() {
+            const trailSvg = document.getElementById('trailSvg');
+            const landmarksLayer = document.getElementById('landmarksLayer');
+            const spacesLayer = document.getElementById('spacesLayer');
+
+            if (!trailSvg || !landmarksLayer || !spacesLayer) return;
+
+            trailSvg.innerHTML = '';
+            landmarksLayer.innerHTML = '';
+            spacesLayer.innerHTML = '';
+
+            // 1. Draw smooth curved SVG path connecting all 50 spaces
+            let pathD = `M ${SPACE_COORDS[0].x} ${SPACE_COORDS[0].y}`;
+            for (let i = 1; i < SPACE_COORDS.length; i++) {
+                const prev = SPACE_COORDS[i - 1];
+                const curr = SPACE_COORDS[i];
+                const midX = (prev.x + curr.x) / 2;
+                const midY = (prev.y + curr.y) / 2;
+                pathD += ` Q ${prev.x} ${prev.y}, ${midX} ${midY}`;
+            }
+            const last = SPACE_COORDS[SPACE_COORDS.length - 1];
+            pathD += ` T ${last.x} ${last.y}`;
+
+            // Outer trail border + inner dashed path
+            const borderPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            borderPath.setAttribute('d', pathD);
+            borderPath.setAttribute('fill', 'none');
+            borderPath.setAttribute('stroke', '#8a663e');
+            borderPath.setAttribute('stroke-width', '14');
+            borderPath.setAttribute('stroke-linecap', 'round');
+            borderPath.setAttribute('opacity', '0.35');
+            trailSvg.appendChild(borderPath);
+
+            const innerPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            innerPath.setAttribute('d', pathD);
+            innerPath.setAttribute('fill', 'none');
+            innerPath.setAttribute('stroke', '#f7eedc');
+            innerPath.setAttribute('stroke-width', '6');
+            innerPath.setAttribute('stroke-dasharray', '10 8');
+            innerPath.setAttribute('stroke-linecap', 'round');
+            trailSvg.appendChild(innerPath);
+
+            // 2. Render 10 Scenic Era Landmarks next to the trail
+            ERAS.forEach(era => {
+                const lm = document.createElement('div');
+                lm.className = 'absolute flex flex-col items-center pointer-events-none select-none';
+                lm.style.left = `${(era.landmarkPos.x / 1000) * 100}%`;
+                lm.style.top = `${(era.landmarkPos.y / 720) * 100}%`;
+                lm.style.transform = 'translate(-50%, -50%)';
+                lm.innerHTML = `
+                    ${era.svg}
+                    <span class="mt-0.5 px-1.5 py-0.5 rounded bg-[#f6eedc]/90 border border-amber-800/40 text-[9px] sm:text-[10px] font-cinzel font-bold text-amber-950 whitespace-nowrap shadow-xs">
+                        ${era.id}. ${era.shortName}
+                    </span>
+                `;
+                landmarksLayer.appendChild(lm);
+            });
+
+            // 3. Render 50 Interactive Board Space Nodes
+            SPACE_COORDS.forEach((coord, idx) => {
+                const spaceNum = idx + 1;
+                const era = getEraForSpace(spaceNum);
+                const type = spaceNum === 1 ? 'start' : spaceNum === 50 ? 'finish' : (SPACE_TYPES[spaceNum] || 'normal');
+
+                const node = document.createElement('div');
+                node.className = 'board-space absolute rounded-full flex items-center justify-center font-sans-ui font-bold text-[10px] sm:text-xs shadow-md cursor-default border-2';
+                node.style.left = `${(coord.x / 1000) * 100}%`;
+                node.style.top = `${(coord.y / 720) * 100}%`;
+                node.title = `Space ${spaceNum}: ${era.name}`;
+
+                if (type === 'start') {
+                    node.className += ' w-8 h-8 sm:w-9 sm:h-9 bg-amber-800 text-amber-50 border-amber-200 ring-2 ring-amber-900/40';
+                    node.innerHTML = '1';
+                } else if (type === 'finish') {
+                    node.className += ' w-10 h-10 sm:w-11 sm:h-11 bg-amber-950 text-yellow-300 border-amber-400 ring-4 ring-yellow-400/60';
+                    node.innerHTML = `
+                        <svg viewBox="0 0 36 36" class="w-full h-full p-0.5">
+                            <defs>
+                                <linearGradient id="moroniFinishGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#fef9c3"/>
+                                    <stop offset="50%" stop-color="#facc15"/>
+                                    <stop offset="100%" stop-color="#a16207"/>
+                                </linearGradient>
+                            </defs>
+                            <!-- Angel Moroni with Trumpet -->
+                            <circle cx="15" cy="9" r="2.6" fill="url(#moroniFinishGold)"/>
+                            <path d="M12.5 12.5 L18 12.5 L20 23 L17.5 31 L12 31 L10.5 22 Z" fill="url(#moroniFinishGold)" stroke="#422006" stroke-width="0.6"/>
+                            <path d="M12 14 L9.5 19 L12.5 20.5" fill="none" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                            <path d="M17.5 13.5 L21.5 10.5" stroke="#fde047" stroke-width="1.8" stroke-linecap="round"/>
+                            <polygon points="17.5,9.5 30,5.5 30,10.5 17.5,10.5" fill="url(#moroniFinishGold)" stroke="#422006" stroke-width="0.5"/>
+                            <ellipse cx="15" cy="31.5" rx="5.5" ry="1.5" fill="#ca8a04" stroke="#422006" stroke-width="0.6"/>
+                        </svg>`;
+                } else if (type === 'event') {
+                    node.className += ' w-7 h-7 sm:w-8 sm:h-8 bg-amber-600 text-white border-amber-100';
+                    node.innerHTML = '★';
+                } else if (type === 'blessing') {
+                    node.className += ' w-7 h-7 sm:w-8 sm:h-8 bg-emerald-600 text-white border-emerald-100';
+                    node.innerHTML = '▲';
+                } else if (type === 'trial') {
+                    node.className += ' w-7 h-7 sm:w-8 sm:h-8 bg-red-700 text-white border-red-100';
+                    node.innerHTML = '▼';
+                } else {
+                    node.className += ' w-6 h-6 sm:w-7 sm:h-7 text-amber-950';
+                    node.style.backgroundColor = era.bgLight;
+                    node.style.borderColor = era.color;
+                    node.textContent = spaceNum;
+                }
+
+                spacesLayer.appendChild(node);
+            });
+        }
+
+        function renderEraGuide() {
+            const grid = document.getElementById('eraGuideGrid');
+            if (!grid) return;
+            grid.innerHTML = ERAS.map(era => `
+                <div class="p-2.5 rounded-xl border border-amber-800/30 bg-white/60 flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-full flex items-center justify-center font-cinzel font-bold text-white text-xs shrink-0" style="background:${era.color}">
+                        ${era.id}
+                    </div>
+                    <div>
+                        <div class="font-cinzel font-bold text-xs text-amber-950">${era.name}</div>
+                        <div class="text-[11px] text-amber-900/80">Spaces ${era.range[0]}–${era.range[1]}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /* =========================================================================
+           6. SETUP MODAL & GAME START LOGIC
+           ========================================================================= */
+        window.openSetupModal = function() {
+            clearTimeout(gameState.aiEventTimeout);
+            clearInterval(gameState.aiCountdownInterval);
+            document.getElementById('victoryModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.remove('flex');
+            document.getElementById('eventModal').classList.add('hidden');
+            document.getElementById('eventModal').classList.remove('flex');
+            document.getElementById('setupModal').classList.remove('hidden');
+            document.getElementById('setupModal').classList.add('flex');
+            selectMode(setupConfig.mode);
+        };
+
+        window.toggleLegendModal = function(show) {
+            const modal = document.getElementById('legendModal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.selectMode = function(mode) {
+            setupConfig.mode = mode;
+
+            // Update mode button active styles
+            ['solo', 'ai', 'multi'].forEach(m => {
+                const btn = document.getElementById(`mode-${m}`);
+                if (!btn) return;
+                if (m === mode) {
+                    btn.className = 'mode-btn p-2.5 rounded-xl border-2 border-amber-800 bg-amber-500/25 text-center transition';
+                } else {
+                    btn.className = 'mode-btn p-2.5 rounded-xl border border-amber-800/40 bg-white/40 hover:bg-white/70 text-center transition';
+                }
+            });
+
+            const multiRow = document.getElementById('multiCountRow');
+            if (mode === 'solo') {
+                setupConfig.playerCount = 1;
+                multiRow.classList.add('hidden');
+            } else if (mode === 'ai') {
+                setupConfig.playerCount = 2;
+                setupConfig.players[1].name = 'Nephi Bot';
+                setupConfig.players[1].isAI = true;
+                multiRow.classList.add('hidden');
+            } else {
+                multiRow.classList.remove('hidden');
+                if (setupConfig.playerCount < 2) setupConfig.playerCount = 2;
+                setupConfig.players[1].name = 'Traveler 2';
+                setupConfig.players[1].isAI = false;
+                setPlayerCount(setupConfig.playerCount);
+                return;
+            }
+            renderPlayerConfigSlots();
+        };
+
+        window.setPlayerCount = function(count) {
+            setupConfig.playerCount = count;
+            [2, 3, 4].forEach(c => {
+                const btn = document.getElementById(`count-${c}`);
+                if (!btn) return;
+                if (c === count) {
+                    btn.className = 'count-btn flex-1 py-1.5 rounded-lg border-2 border-amber-800 bg-amber-500/25 font-bold text-sm';
+                } else {
+                    btn.className = 'count-btn flex-1 py-1.5 rounded-lg border border-amber-800/40 bg-white/40 font-bold text-sm';
+                }
+            });
+            renderPlayerConfigSlots();
+        };
+
+        function renderPlayerConfigSlots() {
+            const container = document.getElementById('playerConfigContainer');
+            if (!container) return;
+            container.innerHTML = '';
+
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                const p = setupConfig.players[i];
+                const isBotSlot = setupConfig.mode === 'ai' && i === 1;
+
+                const row = document.createElement('div');
+                row.className = 'p-2.5 rounded-xl bg-white/55 border border-amber-800/30 flex items-center justify-between gap-2';
+
+                const tokenButtons = TOKEN_CHOICES.map((tok, tIdx) => `
+                    <button type="button" onclick="selectPlayerToken(${i}, ${tIdx})"
+                        style="background-color: ${tok.color};"
+                        class="w-9 h-9 rounded-full flex items-center justify-center border-2 transition ${p.tokenIndex === tIdx ? 'border-yellow-300 ring-2 ring-amber-900 scale-110 shadow-md' : 'border-white/70 opacity-75 hover:opacity-100 hover:scale-105'}"
+                        title="${tok.name}">
+                        ${tok.svg}
+                    </button>
+                `).join('');
+
+                row.innerHTML = `
+                    <div class="flex-1">
+                        <label class="block text-[10px] font-cinzel font-bold uppercase text-amber-900/75">
+                            ${isBotSlot ? 'AI Opponent' : `Traveler ${i + 1}`}
+                        </label>
+                        <input type="text" value="${p.name}" ${isBotSlot ? 'readonly' : ''}
+                            oninput="setupConfig.players[${i}].name = this.value || 'Traveler ${i + 1}'"
+                            class="w-full mt-0.5 px-2 py-1 rounded-lg border border-amber-800/35 bg-white/80 text-xs sm:text-sm font-semibold text-amber-950 focus:outline-none focus:border-amber-800">
+                    </div>
+                    <div class="flex items-center gap-1 pt-3">
+                        ${tokenButtons}
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        window.selectPlayerToken = function(playerIdx, tokenIdx) {
+            setupConfig.players[playerIdx].tokenIndex = tokenIdx;
+            renderPlayerConfigSlots();
+        };
+
+        window.startGame = function() {
+            clearTimeout(gameState.aiEventTimeout);
+            clearInterval(gameState.aiCountdownInterval);
+
+            gameState.players = [];
+            for (let i = 0; i < setupConfig.playerCount; i++) {
+                const cfg = setupConfig.players[i];
+                const tok = TOKEN_CHOICES[cfg.tokenIndex];
+                gameState.players.push({
+                    id: i,
+                    name: cfg.name.trim() || `Traveler ${i + 1}`,
+                    token: tok,
+                    isAI: setupConfig.mode === 'ai' && i === 1,
+                    space: 1,
+                    skipNextTurn: false
+                });
+            }
+
+            gameState.currentPlayerIdx = 0;
+            gameState.round = 1;
+            gameState.isAnimating = false;
+            gameState.pendingEvent = null;
+            gameState.gameOver = false;
+
+            document.getElementById('setupModal').classList.add('hidden');
+            document.getElementById('setupModal').classList.remove('flex');
+            document.getElementById('victoryModal').classList.add('hidden');
+            document.getElementById('victoryModal').classList.remove('flex');
+
+            const log = document.getElementById('scriptureLog');
+            log.innerHTML = `
+                <div class="p-2 rounded-lg bg-amber-900/10 border border-amber-800/20 text-amber-950/80 italic">
+                    "I, Nephi, having been born of goodly parents..." — The expedition departs from Jerusalem!
+                </div>
+            `;
+
+            renderTokens();
+            updateUI();
+        };
+
+        /* =========================================================================
+           7. TOKENS, UI UPDATES & TURN FLOW
+           ========================================================================= */
+        function renderTokens() {
+            const layer = document.getElementById('tokensLayer');
+            if (!layer) return;
+            layer.innerHTML = '';
+
+            // Group players by space so overlapping tokens offset slightly
+            const spaceGroups = {};
+            gameState.players.forEach(p => {
+                if (!spaceGroups[p.space]) spaceGroups[p.space] = [];
+                spaceGroups[p.space].push(p);
+            });
+
+            gameState.players.forEach((p, idx) => {
+                const coord = SPACE_COORDS[p.space - 1] || SPACE_COORDS[0];
+                const group = spaceGroups[p.space];
+                const offsetIdx = group.indexOf(p);
+                const offsetAngle = (offsetIdx / group.length) * Math.PI * 2;
+                const offsetDist = group.length > 1 ? 10 : 0;
+
+                const tokenEl = document.createElement('div');
+                const isActive = idx === gameState.currentPlayerIdx && !gameState.gameOver;
+                tokenEl.className = `player-token absolute w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border-2 shadow-lg ${isActive ? 'active-turn border-yellow-200' : 'border-white/90 opacity-90'}`;
+                tokenEl.style.backgroundColor = p.token.color;
+                tokenEl.style.left = `calc(${(coord.x / 1000) * 100}% + ${Math.cos(offsetAngle) * offsetDist}px)`;
+                tokenEl.style.top = `calc(${(coord.y / 720) * 100}% + ${Math.sin(offsetAngle) * offsetDist}px)`;
+                tokenEl.style.transform = 'translate(-50%, -50%)';
+                tokenEl.title = `${p.name} — ${p.token.name} (Space ${p.space})`;
+                tokenEl.innerHTML = p.token.svg;
+
+                layer.appendChild(tokenEl);
+            });
+        }
+
+        function updateUI() {
+            const current = gameState.players[gameState.currentPlayerIdx];
+            if (!current) return;
+
+            const era = getEraForSpace(current.space);
+            document.getElementById('turnCounterBadge').textContent = `Round ${gameState.round}`;
+            const activeIconEl = document.getElementById('activePlayerIcon');
+            activeIconEl.style.backgroundColor = current.token.color;
+            activeIconEl.innerHTML = current.token.svg;
+            document.getElementById('activePlayerName').textContent = current.name;
+            document.getElementById('activePlayerEra').textContent = `Space ${current.space} • ${era.shortName}`;
+
+            const rollBtn = document.getElementById('rollBtn');
+            rollBtn.disabled = gameState.isAnimating || gameState.gameOver || current.isAI;
+
+            // Update standings list
+            const standings = document.getElementById('playerStandingsList');
+            standings.innerHTML = gameState.players.map((p, idx) => {
+                const pEra = getEraForSpace(p.space);
+                const isTurn = idx === gameState.currentPlayerIdx;
+                return `
+                    <div class="p-2 rounded-xl border flex items-center justify-between text-xs ${isTurn ? 'bg-amber-500/20 border-amber-800 font-bold' : 'bg-white/45 border-amber-800/25'}">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-full flex items-center justify-center border border-white/80 shadow-xs shrink-0" style="background-color: ${p.token.color}">${p.token.svg}</span>
+                            <div>
+                                <div class="text-amber-950">${p.name} ${p.skipNextTurn ? '<span class="text-[10px] text-red-700">(Resting 1 turn)</span>' : ''}</div>
+                                <div class="text-[10px] text-amber-900/75 font-normal">${pEra.shortName}</div>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full bg-amber-900/15 font-sans-ui font-bold text-amber-950">
+                            ${p.space}/50
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            renderTokens();
+        }
+
+        function addLogEntry(htmlText, accent = 'amber') {
+            const log = document.getElementById('scriptureLog');
+            const colors = {
+                amber: 'bg-white/60 border-amber-800/25 text-amber-950',
+                emerald: 'bg-emerald-900/10 border-emerald-800/30 text-emerald-950',
+                red: 'bg-red-900/10 border-red-800/30 text-red-950'
+            };
+            const div = document.createElement('div');
+            div.className = `p-2 rounded-lg border ${colors[accent] || colors.amber}`;
+            div.innerHTML = htmlText;
+            log.prepend(div);
+        }
+
+        function setStatus(msg) {
+            document.getElementById('statusMessage').textContent = msg;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        window.handleRollClick = async function() {
+            const current = gameState.players[gameState.currentPlayerIdx];
+            if (!current || gameState.isAnimating || gameState.gameOver || current.isAI) return;
+            await executeTurn();
+        };
+
+        async function executeTurn() {
+            const player = gameState.players[gameState.currentPlayerIdx];
+            if (!player || gameState.gameOver) return;
+
+            // Check if player must skip this turn due to a Trial card
+            if (player.skipNextTurn) {
+                player.skipNextTurn = false;
+                setStatus(`${player.name} rests this turn to recover.`);
+                addLogEntry(`⏳ <strong>${player.name}</strong> spends a turn recovering from a trial.`, 'red');
+                await sleep(1100);
+                advanceToNextPlayer();
+                return;
+            }
+
+            gameState.isAnimating = true;
+            updateUI();
+
+            const diceEl = document.getElementById('diceDisplay');
+            diceEl.classList.add('dice-rolling');
+            setStatus(`${player.name} is rolling the die...`);
+
+            // Animate dice numbers briefly
+            const diceFaces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+            for (let i = 0; i < 8; i++) {
+                diceEl.textContent = diceFaces[Math.floor(Math.random() * 6)];
+                await sleep(65);
+            }
+
+            const roll = Math.floor(Math.random() * 6) + 1;
+            diceEl.classList.remove('dice-rolling');
+            diceEl.textContent = diceFaces[roll - 1];
+
+            setStatus(`${player.name} rolled a ${roll}! Moving in 1 second...`);
+            addLogEntry(`🎲 <strong>${player.name}</strong> rolled a <strong>${roll}</strong>.`);
+
+            // Wait 1 second after the die finishes rolling so you can easily watch the token move
+            await sleep(1000);
+            setStatus(`${player.name} advances ${roll} space${roll > 1 ? 's' : ''}...`);
+
+            await movePlayerSteps(player, roll);
+
+            if (player.space >= 50) {
+                triggerVictory(player);
+                return;
+            }
+
+            // Check if landed on special space
+            const spaceType = SPACE_TYPES[player.space];
+            if (spaceType === 'event' || spaceType === 'blessing' || spaceType === 'trial') {
+                await sleep(350);
+                triggerEraEventModal(player, spaceType);
+            } else {
+                await sleep(450);
+                advanceToNextPlayer();
+            }
+        }
+
+        async function movePlayerSteps(player, steps) {
+            const dir = steps >= 0 ? 1 : -1;
+            const count = Math.abs(steps);
+
+            for (let i = 0; i < count; i++) {
+                const nextSpace = player.space + dir;
+                if (nextSpace < 1 || nextSpace > 50) break;
+                player.space = nextSpace;
+                renderTokens();
+                updateUI();
+                await sleep(260);
+            }
+        }
+
+        function triggerEraEventModal(player, spaceType) {
+            const era = getEraForSpace(player.space);
+            const pool = ERA_EVENTS[era.id] || ERA_EVENTS[1];
+
+            // Prefer cards matching the space type if available, else pick any card from the era
+            const matching = pool.filter(c => c.type === spaceType);
+            const candidates = matching.length > 0 ? matching : pool;
+            const card = candidates[Math.floor(Math.random() * candidates.length)];
+
+            gameState.pendingEvent = { player, card };
+
+            // Populate modal UI
+            const badge = document.getElementById('eventBadge');
+            const effectBox = document.getElementById('eventEffectBox');
+
+            if (card.type === 'blessing') {
+                badge.textContent = `▲ Blessing • ${era.shortName}`;
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-cinzel font-bold uppercase tracking-wider mb-2 bg-emerald-700 text-emerald-50';
+                effectBox.className = 'rounded-xl p-2.5 mb-4 font-bold text-sm bg-emerald-900/15 border border-emerald-800/40 text-emerald-950';
+            } else if (card.type === 'trial') {
+                badge.textContent = `▼ Trial • ${era.shortName}`;
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-cinzel font-bold uppercase tracking-wider mb-2 bg-red-800 text-red-50';
+                effectBox.className = 'rounded-xl p-2.5 mb-4 font-bold text-sm bg-red-900/15 border border-red-800/40 text-red-950';
+            } else {
+                badge.textContent = `★ Scripture Event • ${era.shortName}`;
+                badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-cinzel font-bold uppercase tracking-wider mb-2 bg-amber-800 text-amber-50';
+                effectBox.className = 'rounded-xl p-2.5 mb-4 font-bold text-sm bg-amber-900/15 border border-amber-800/40 text-amber-950';
+            }
+
+            document.getElementById('eventEmoji').textContent = card.emoji;
+            document.getElementById('eventTitle').textContent = card.title;
+            document.getElementById('eventReference').textContent = card.ref;
+            document.getElementById('eventDescription').textContent = card.desc;
+            effectBox.textContent = card.effectText;
+
+            const modal = document.getElementById('eventModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            // Clear any leftover AI timers
+            clearTimeout(gameState.aiEventTimeout);
+            clearInterval(gameState.aiCountdownInterval);
+
+            const aiTimerContainer = document.getElementById('aiTimerContainer');
+            const aiTimerBar = document.getElementById('aiTimerBar');
+            const aiTimerLabel = document.getElementById('aiTimerLabel');
+
+            // Auto-continue if AI player with extended 5.5-second reading pause
+            if (player.isAI) {
+                const readDurationMs = 5500;
+                const startTime = Date.now();
+
+                aiTimerContainer.classList.remove('hidden');
+                aiTimerBar.style.transition = 'none';
+                aiTimerBar.style.width = '100%';
+                aiTimerLabel.textContent = `${player.name} is reading... (6s)`;
+                document.getElementById('eventContinueBtn').textContent = 'Continue Now ➔';
+
+                // Smooth progress bar shrink
+                requestAnimationFrame(() => {
+                    aiTimerBar.style.transition = `width ${readDurationMs}ms linear`;
+                    aiTimerBar.style.width = '0%';
+                });
+
+                gameState.aiCountdownInterval = setInterval(() => {
+                    const remainingSec = Math.max(0, Math.ceil((readDurationMs - (Date.now() - startTime)) / 1000));
+                    aiTimerLabel.textContent = `${player.name} is reading... (${remainingSec}s)`;
+                }, 250);
+
+                gameState.aiEventTimeout = setTimeout(() => {
+                    if (gameState.pendingEvent) resolveEventCard();
+                }, readDurationMs);
+            } else {
+                aiTimerContainer.classList.add('hidden');
+                document.getElementById('eventContinueBtn').textContent = 'Continue Journey';
+            }
+        }
+
+        window.resolveEventCard = async function() {
+            if (!gameState.pendingEvent) return;
+            clearTimeout(gameState.aiEventTimeout);
+            clearInterval(gameState.aiCountdownInterval);
+
+            const { player, card } = gameState.pendingEvent;
+            gameState.pendingEvent = null;
+
+            const modal = document.getElementById('eventModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+
+            const logAccent = card.type === 'trial' ? 'red' : 'emerald';
+            addLogEntry(`${card.emoji} <strong>${player.name}</strong> drew <em>${card.title}</em> (${card.ref}) — ${card.effectText}`, logAccent);
+
+            if (card.move) {
+                await movePlayerSteps(player, card.move);
+                if (player.space >= 50) {
+                    triggerVictory(player);
+                    return;
+                }
+            }
+
+            if (card.skipTurn) {
+                player.skipNextTurn = true;
+            }
+
+            if (card.extraRoll) {
+                setStatus(`${player.name} gets a bonus roll!`);
+                gameState.isAnimating = false;
+                updateUI();
+                if (player.isAI) {
+                    await sleep(900);
+                    executeTurn();
+                }
+                return;
+            }
+
+            advanceToNextPlayer();
+        };
+
+        function advanceToNextPlayer() {
+            gameState.isAnimating = false;
+            gameState.currentPlayerIdx++;
+            if (gameState.currentPlayerIdx >= gameState.players.length) {
+                gameState.currentPlayerIdx = 0;
+                gameState.round++;
+            }
+
+            updateUI();
+            const nextPlayer = gameState.players[gameState.currentPlayerIdx];
+            if (nextPlayer.isAI && !gameState.gameOver) {
+                setStatus(`${nextPlayer.name} is taking their turn...`);
+                setTimeout(() => {
+                    if (!gameState.gameOver) executeTurn();
+                }, 900);
+            } else {
+                setStatus(`${nextPlayer.name}'s turn — click "Roll Die"!`);
+            }
+        }
+
+        function triggerVictory(winner) {
+            gameState.gameOver = true;
+            gameState.isAnimating = false;
+            updateUI();
+
+            document.getElementById('winnerTitle').textContent = `${winner.name} Reached Cumorah!`;
+            document.getElementById('victoryStats').textContent = `Completed the journey in ${gameState.round} rounds!`;
+
+            addLogEntry(`🏆 <strong>${winner.name}</strong> reached Hill Cumorah and witnessed Moroni sealing up the plates!`, 'emerald');
+
+            const modal = document.getElementById('victoryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    </script>
+</body>
+</html>
